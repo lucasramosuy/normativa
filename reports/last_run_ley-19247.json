@@ -6,9 +6,9 @@
   "duplicados": 0,
   "estado_actual": "documento_actualizado",
   "faltantes": 0,
-  "fecha_scraping": "2026-10-27T09:29:43Z",
+  "fecha_scraping": "2026-12-01T22:05:56Z",
   "fuente": "https://www.impo.com.uy/bases/leyes/19247-2014",
-  "sha256_jsonl": "5c5c354d2d07fac4f0d7a6138cceda8b54629d81b780030bd0f630606ee32993",
+  "sha256_jsonl": "845285f23efbc5733667b629a5d20922cb084d220ef7bb9e91da3a8565900e4f",
   "sin_texto_en_impo": [],
   "user_agent": "normativa-uy-scraper/1.0 (+https://github.com/lucasramosuy/normativa)"
 }
