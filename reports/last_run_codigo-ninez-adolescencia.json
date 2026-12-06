@@ -6,9 +6,9 @@
   "duplicados": 0,
   "estado_actual": "documento_actualizado",
   "faltantes": 0,
-  "fecha_scraping": "2026-10-27T09:22:01Z",
+  "fecha_scraping": "2026-12-01T21:58:24Z",
   "fuente": "https://www.impo.com.uy/bases/codigo-ninez-adolescencia/17823-2004",
-  "sha256_jsonl": "46af36b38bc948679880add1aa3b30724ba14f28795d7c2e8725f695120dc381",
+  "sha256_jsonl": "d2806ccd81c8a71742899f064b2c476533672d3f4292930cd8bc560d6560732b",
   "sin_texto_en_impo": [],
   "user_agent": "normativa-uy-scraper/1.0 (+https://github.com/lucasramosuy/normativa)"
 }

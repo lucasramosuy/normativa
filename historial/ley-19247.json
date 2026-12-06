@@ -1,8 +1,41 @@
 {
  "norma": "ley-19247",
  "desde": "2026-10-13T14:01:52Z",
- "total": 3,
+ "total": 4,
  "entradas": [
+  {
+   "articulo": "6",
+   "tipo": "modificado",
+   "campos": [
+    "notas_oficiales"
+   ],
+   "antes": {
+    "texto": "(Plazo para regularización).- Sin perjuicio de lo establecido en el\nartículo 1°, concédese un plazo de doce meses, a contar desde la fecha de\nla reglamentación de esta ley, a efectos de que:\nA) Quienes ya posean armas de fuego, municiones, explosivos otros\nmateriales relacionados en forma antirreglamentaria, regularicen\nsu situación ante las dependencias del Ministerio del Interior y\ndel Ministerio de Defensa Nacional habilitadas para tal fin.\nB) Se efectúe la entrega voluntaria de cualquier arma de fuego,\nmuniciones, explosivos y otros materiales relacionados que se\nposean a las dependencias del Ministerio del Interior o del\nMinisterio de Defensa Nacional, sin que deba justificarse su\nprocedencia. Las armas de fuego, municiones, explosivos y otros\nmateriales relacionados que sean entregadas voluntariamente en\nlas dependencias del Ministerio del Interior o del Ministerio\nde Defensa Nacional serán inmediatamente derivadas al Servicio\nde Material y Armamento del Ejército a los efectos de su\ndestrucción.\nLas personas que procedan de acuerdo con lo establecido en los literales A) y B) quedarán exceptuadas de las sanciones a que refiere el\nartículo 10 de esta ley. (*)",
+    "notas_oficiales": "Ver vigencia:\nLey Nº 20.046 de 17/06/2022 artículo 1 ,\nLey Nº 19.915 de 13/11/2020 artículo 1 ,\nLey Nº 19.734 de 04/01/2019 artículo 1 .",
+    "titulo": "Artículo 6",
+    "estado_actual": "documento_actualizado",
+    "url_fuente": "https://www.impo.com.uy/bases/leyes/19247-2014/6",
+    "articulo": 6,
+    "documento": "Ley 19.247"
+   },
+   "despues": {
+    "texto": "(Plazo para regularización).- Sin perjuicio de lo establecido en el\nartículo 1°, concédese un plazo de doce meses, a contar desde la fecha de\nla reglamentación de esta ley, a efectos de que:\nA) Quienes ya posean armas de fuego, municiones, explosivos otros\nmateriales relacionados en forma antirreglamentaria, regularicen\nsu situación ante las dependencias del Ministerio del Interior y\ndel Ministerio de Defensa Nacional habilitadas para tal fin.\nB) Se efectúe la entrega voluntaria de cualquier arma de fuego,\nmuniciones, explosivos y otros materiales relacionados que se\nposean a las dependencias del Ministerio del Interior o del\nMinisterio de Defensa Nacional, sin que deba justificarse su\nprocedencia. Las armas de fuego, municiones, explosivos y otros\nmateriales relacionados que sean entregadas voluntariamente en\nlas dependencias del Ministerio del Interior o del Ministerio\nde Defensa Nacional serán inmediatamente derivadas al Servicio\nde Material y Armamento del Ejército a los efectos de su\ndestrucción.\nLas personas que procedan de acuerdo con lo establecido en los literales A) y B) quedarán exceptuadas de las sanciones a que refiere el\nartículo 10 de esta ley. (*)",
+    "notas_oficiales": "Ver vigencia:\nLey Nº 20.545 de 18/11/2026 artículo 1 ,\nLey Nº 20.046 de 17/06/2022 artículo 1 ,\nLey Nº 19.915 de 13/11/2020 artículo 1 ,\nLey Nº 19.734 de 04/01/2019 artículo 1 .",
+    "titulo": "Artículo 6",
+    "estado_actual": "documento_actualizado",
+    "url_fuente": "https://www.impo.com.uy/bases/leyes/19247-2014/6",
+    "articulo": 6,
+    "documento": "Ley 19.247"
+   },
+   "publicado": "2026-12-06T00:15:12+00:00",
+   "detectado": "2026-12-05T21:15:00-03:00",
+   "main_sha": "d837939",
+   "pr": {
+    "numero": 75,
+    "url": "https://github.com/lucasramosuy/normativa/pull/75",
+    "titulo": "Cambios en IMPO detectados el 2026-12-01"
+   }
+  },
   {
    "articulo": "1",
    "tipo": "modificado",
