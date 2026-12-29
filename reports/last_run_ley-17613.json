@@ -6,9 +6,9 @@
   "duplicados": 0,
   "estado_actual": "documento_actualizado",
   "faltantes": 0,
-  "fecha_scraping": "2026-10-27T09:29:43Z",
+  "fecha_scraping": "2026-12-29T11:51:02Z",
   "fuente": "https://www.impo.com.uy/bases/leyes/17613-2002",
-  "sha256_jsonl": "ceace5e109e9496a3079b25d9272b905b33f07abbdccdd0dbc6a9d8371e4483d",
+  "sha256_jsonl": "c1c20ec55c4c9105931b563b513eb118963007f6edb8006050b4e5dd6f212cb5",
   "sin_texto_en_impo": [],
   "user_agent": "normativa-uy-scraper/1.0 (+https://github.com/lucasramosuy/normativa)"
 }
