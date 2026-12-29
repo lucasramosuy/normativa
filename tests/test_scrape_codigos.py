@@ -1,4 +1,5 @@
 """Regresión: el título Artículo Unico usa el ancla oficial 1 en IMPO."""
+import hashlib
 import importlib.util
 import json
 import tempfile
@@ -132,6 +133,104 @@ class WriteOutputsTest(unittest.TestCase):
 
     def test_scrape_constitucion_conserva_fecha_solo_en_articulos_iguales(self):
         self.probar_un_articulo_cambiado(cargar_modulo("scrape_constitucion", "scripts/ingest/scrape_constitucion.py"))
+
+
+# Texto real de la Ley 17.613, art. 6: IMPO lo devuelve con distinto wrap en cada corrida.
+TEXTO_ART_6 = ("Las remisiones de la legislación vigente al artículo 20 del decreto-ley\n"
+               "Nº 15.322, de 17 de setiembre de 1982, en la redacción dada por el\n"
+               "artículo 2º de la Ley N° 16.327, de 11 de noviembre de 1992.")
+TEXTO_ART_6_REWRAP = ("Las remisiones de la legislación vigente al artículo 20 del decreto-ley Nº 15.322, de 17 de\n"
+                      "setiembre de 1982, en la redacción dada por el artículo 2º de la Ley N° 16.327, de 11 de\n"
+                      "noviembre de 1992.")
+
+
+def fila_con_hash(texto, fecha, hash_valor, notas=None):
+    return {"documento": "Ley 17.613", "articulo": 6, "texto": texto, "notas_oficiales": notas,
+            "fecha_scraping": fecha, "hash_contenido": hash_valor}
+
+
+class ReWrapTest(unittest.TestCase):
+    """IMPO cambia el wrap de un artículo sin cambiar su contenido. Eso abría un PR
+    por corrida con los mismos tres artículos de la Ley 17.613 (#76, #77 y #78)."""
+
+    def correr(self, modulo, fila1, fila2):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "data/ley-17613.jsonl"
+            reporte = Path(tmp) / "reports/last_run_ley-17613.json"
+            rep1 = {"documento": "Ley 17.613", "fecha_scraping": "2026-12-16T00:00:00Z"}
+            rep2 = {"documento": "Ley 17.613", "fecha_scraping": "2026-12-29T00:00:00Z"}
+            modulo.write_outputs([dict(fila1)], rep1, data, reporte)
+            jsonl1 = data.read_text(encoding="utf-8")
+            reporte1 = reporte.read_text(encoding="utf-8")
+            cambio = modulo.write_outputs([dict(fila2)], rep2, data, reporte)
+            return cambio, jsonl1, data.read_text(encoding="utf-8"), reporte1, reporte.read_text(encoding="utf-8")
+
+    def probar_wrap(self, modulo):
+        # La fila guardada viene de la fórmula vieja (hash del texto crudo): si el
+        # artículo no cambió, tampoco se le toca el hash ni el texto publicado.
+        vieja = fila_con_hash(TEXTO_ART_6, "2026-12-16T00:00:00Z",
+                              hashlib.sha256(TEXTO_ART_6.encode("utf-8")).hexdigest())
+        nueva = fila_con_hash(TEXTO_ART_6_REWRAP, "2026-12-29T00:00:00Z",
+                              modulo.hash_contenido(TEXTO_ART_6_REWRAP))
+        cambio, jsonl1, jsonl2, reporte1, reporte2 = self.correr(modulo, vieja, nueva)
+        self.assertFalse(cambio)
+        self.assertEqual(jsonl1, jsonl2)  # el archivo queda byte a byte igual
+        self.assertEqual(reporte1, reporte2)  # y el reporte tampoco se reescribe
+        guardada = json.loads(jsonl2)
+        self.assertEqual(guardada["texto"], TEXTO_ART_6)  # se publica el texto que ya estaba
+        self.assertEqual(guardada["fecha_scraping"], "2026-12-16T00:00:00Z")
+
+    def probar_palabra(self, modulo):
+        cambiada = TEXTO_ART_6.replace("20 del decreto-ley", "21 del decreto-ley")
+        vieja = fila_con_hash(TEXTO_ART_6, "2026-12-16T00:00:00Z", modulo.hash_contenido(TEXTO_ART_6))
+        nueva = fila_con_hash(cambiada, "2026-12-29T00:00:00Z", modulo.hash_contenido(cambiada))
+        cambio, _, jsonl2, _, reporte2 = self.correr(modulo, vieja, nueva)
+        guardada = json.loads(jsonl2)
+        self.assertTrue(cambio)
+        self.assertEqual(guardada["texto"], cambiada)
+        self.assertEqual(guardada["hash_contenido"], modulo.hash_contenido(cambiada))
+        self.assertEqual(guardada["fecha_scraping"], "2026-12-29T00:00:00Z")
+        self.assertIn("2026-12-29", reporte2)
+
+    def test_scrape_codigos_wrap_distinto_no_es_cambio(self):
+        self.probar_wrap(scraper)
+
+    def test_scrape_codigos_una_palabra_si_es_cambio(self):
+        self.probar_palabra(scraper)
+
+    def test_scrape_constitucion_wrap_distinto_no_es_cambio(self):
+        self.probar_wrap(cargar_modulo("scrape_constitucion", "scripts/ingest/scrape_constitucion.py"))
+
+    def test_scrape_constitucion_una_palabra_si_es_cambio(self):
+        self.probar_palabra(cargar_modulo("scrape_constitucion", "scripts/ingest/scrape_constitucion.py"))
+
+    def test_notas_con_otro_wrap_no_son_un_cambio(self):
+        notas = "Redacción dada por el artículo 1º de la Ley\nNº 17.202."
+        vieja = fila_con_hash(TEXTO_ART_6, "2026-12-16T00:00:00Z", scraper.hash_contenido(TEXTO_ART_6), notas)
+        nueva = fila_con_hash(TEXTO_ART_6, "2026-12-29T00:00:00Z", scraper.hash_contenido(TEXTO_ART_6),
+                              notas.replace("Ley\nNº", "Ley Nº"))
+        cambio, jsonl1, jsonl2, _, _ = self.correr(scraper, vieja, nueva)
+        self.assertFalse(cambio)
+        self.assertEqual(jsonl1, jsonl2)
+
+
+class HashContenidoTest(unittest.TestCase):
+    """El hash identifica el contenido, no el wrap con que vino."""
+
+    def test_hash_ignora_el_wrap(self):
+        self.assertEqual(scraper.hash_contenido(TEXTO_ART_6), scraper.hash_contenido(TEXTO_ART_6_REWRAP))
+        self.assertEqual(scraper.hash_contenido("uno\n\ndos"), scraper.hash_contenido("uno dos"))
+
+    def test_hash_cambia_con_una_palabra(self):
+        self.assertNotEqual(scraper.hash_contenido(TEXTO_ART_6), scraper.hash_contenido(
+            TEXTO_ART_6.replace("decreto-ley", "decreto ley")))
+
+    def test_parse_norma_hashea_normalizado_y_publica_el_texto_de_impo(self):
+        html = ('<html><body><a id="1" name="1"></a><h4>Artículo 1</h4>'
+                '<pre>Uno\ndos</pre></body></html>')
+        filas, _ = scraper.parse_norma(html, "Ley de prueba", "https://example.invalid", "2026-12-29T00:00:00Z")
+        self.assertEqual(filas[0]["texto"], "Uno\ndos")  # el texto que se publica no se toca
+        self.assertEqual(filas[0]["hash_contenido"], scraper.hash_contenido("Uno dos"))
 
 
 if __name__ == "__main__":
