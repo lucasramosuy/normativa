@@ -29,6 +29,15 @@ IGNORAR = {"fecha_scraping", "hash_contenido"}
 CAMPOS = ["texto", "notas_oficiales", "titulo", "libro", "titulo_norma", "seccion", "capitulo",
           "estado_actual", "url_fuente"]
 GUARDAR = CAMPOS + ["articulo", "documento"]
+# Campos donde IMPO cambia el wrap sin cambiar el contenido.
+CAMPOS_TEXTO = ("texto", "notas_oficiales")
+ESPACIOS_RE = re.compile(r"\s+")
+
+
+def texto_normalizado(value: str | None) -> str:
+    """Texto comparable: espacios en blanco colapsados, para que un re-wrap de IMPO
+    no quede en el historial como un cambio de texto."""
+    return ESPACIOS_RE.sub(" ", value or "").strip()
 
 
 def git(*args: str, cwd: str = ".") -> str:
@@ -45,7 +54,11 @@ def cargar(texto: str | None) -> dict[str, dict]:
 
 
 def limpio(r: dict) -> dict:
-    return {k: v for k, v in r.items() if k not in IGNORAR}
+    vista = {k: v for k, v in r.items() if k not in IGNORAR}
+    for campo in CAMPOS_TEXTO:
+        if campo in vista:
+            vista[campo] = texto_normalizado(vista[campo])
+    return vista
 
 
 def resumen(r: dict | None) -> dict | None:
@@ -130,7 +143,8 @@ def main() -> None:
                     entradas.append({"articulo": k, "tipo": "agregado", "campos": [], "antes": None, "despues": resumen(r), **base})
                 elif limpio(previo[k]) != limpio(r):
                     a, b = previo[k], r
-                    campos = [c for c in CAMPOS if a.get(c) != b.get(c)] or ["otros"]
+                    ca, cb = limpio(a), limpio(b)
+                    campos = [c for c in CAMPOS if ca.get(c) != cb.get(c)] or ["otros"]
                     entradas.append({"articulo": k, "tipo": "modificado", "campos": campos, "antes": resumen(a), "despues": resumen(b), **base})
             for k, r in previo.items():
                 if k not in actual:

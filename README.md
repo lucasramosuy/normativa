@@ -56,7 +56,7 @@ Una línea JSON por artículo, claves ordenadas.
 | `estado_actual` | Vigencia según IMPO. |
 | `fecha_promulgacion`, `fecha_publicacion` | Fechas de la norma. |
 | `fecha_scraping` | Momento en que se descargó esta versión del artículo (se conserva si el artículo no cambió, para que los diffs muestren solo cambios reales). |
-| `hash_contenido` | Hash del contenido del artículo. |
+| `hash_contenido` | sha256 del texto con los espacios normalizados: el wrap de línea que devuelve IMPO no lo cambia. |
 | `url_fuente` | URL oficial en IMPO. |
 
 ## Setup local

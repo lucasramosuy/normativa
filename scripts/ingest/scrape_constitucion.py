@@ -19,11 +19,24 @@ SOURCE_URL = "https://www.impo.com.uy/bases/constitucion/1967-1967"
 ROBOTS_URL = "https://www.impo.com.uy/robots.txt"
 ARTICLE_RE = re.compile(r"^Artículo\s+(\d+)$", re.IGNORECASE)
 SPACE_RE = re.compile(r"[ \t]+")
+ESPACIOS_RE = re.compile(r"\s+")
 
 
 def clean_text(value: str) -> str:
     lines = [SPACE_RE.sub(" ", line).strip() for line in value.replace("\r", "").split("\n")]
     return "\n".join(line for line in lines if line).strip()
+
+
+def texto_normalizado(value: str | None) -> str:
+    """Texto comparable: todos los espacios en blanco (saltos de línea incluidos)
+    colapsados a uno solo. Sirve para comparar y hashear, no para escribir: el
+    texto que se publica sigue siendo el de IMPO, con su wrap."""
+    return ESPACIOS_RE.sub(" ", value or "").strip()
+
+
+def hash_contenido(texto: str) -> str:
+    """sha256 del texto normalizado: si IMPO cambia solo el wrap, el hash no cambia."""
+    return hashlib.sha256(texto_normalizado(texto).encode("utf-8")).hexdigest()
 
 
 def fetch_source(user_agent: str) -> tuple[str, int]:
@@ -100,7 +113,7 @@ def parse_source(html: str, scraped_at: str) -> tuple[list[dict], dict]:
             "fecha_publicacion": publication.group(1) if publication else None,
             "fecha_scraping": scraped_at,
             "estado_actual": "documento_actualizado" if updated else "no_determinado",
-            "hash_contenido": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "hash_contenido": hash_contenido(text),
         })
 
     numbers = [record["articulo"] for record in records]
@@ -140,6 +153,10 @@ def parse_source(html: str, scraped_at: str) -> tuple[list[dict], dict]:
 # PR semanales dejan de listar los 500+ archivos.
 VOLATILES_ARTICULO = ("fecha_scraping",)
 VOLATILES_REPORTE = ("fecha_scraping",)
+# El hash sale del texto: no se compara, se deriva.
+DERIVADOS_ARTICULO = ("hash_contenido",)
+# Campos donde IMPO cambia el wrap sin cambiar el contenido.
+CAMPOS_TEXTO = ("texto", "notas_oficiales")
 
 
 def cargar_jsonl_anterior(ruta: Path) -> dict[str, dict]:
@@ -157,6 +174,17 @@ def sin_volatiles(fila: dict, volatiles: tuple[str, ...]) -> dict:
     return {campo: valor for campo, valor in fila.items() if campo not in volatiles}
 
 
+def comparable(fila: dict) -> dict:
+    """Vista del artículo para decidir si cambió: sin campos volátiles ni derivados y
+    con los textos normalizados, así un re-wrap de IMPO no cuenta como cambio."""
+    vista = {campo: valor for campo, valor in fila.items()
+             if campo not in VOLATILES_ARTICULO and campo not in DERIVADOS_ARTICULO}
+    for campo in CAMPOS_TEXTO:
+        if campo in vista:
+            vista[campo] = texto_normalizado(vista[campo])
+    return vista
+
+
 def write_outputs(records: list[dict], report: dict, data_path: Path, report_path: Path) -> bool:
     """Escribe data y reporte solo si cambiaron. Devuelve True si cambió el jsonl."""
     data_path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,8 +192,11 @@ def write_outputs(records: list[dict], report: dict, data_path: Path, report_pat
     anteriores = cargar_jsonl_anterior(data_path)
     for record in records:
         anterior = anteriores.get(str(record["articulo"]))
-        if anterior and sin_volatiles(anterior, VOLATILES_ARTICULO) == sin_volatiles(record, VOLATILES_ARTICULO):
-            record["fecha_scraping"] = anterior["fecha_scraping"]
+        if anterior and comparable(anterior) == comparable(record):
+            # Mismo contenido: se conserva la fila anterior tal cual (texto con su wrap,
+            # hash y fecha de descarga), así el archivo queda byte a byte igual.
+            record.clear()
+            record.update(anterior)
     jsonl = "".join(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n" for record in records)
     report["sha256_jsonl"] = hashlib.sha256(jsonl.encode("utf-8")).hexdigest()
     data_cambio = not data_path.exists() or data_path.read_text(encoding="utf-8") != jsonl

@@ -74,12 +74,19 @@ suma unos 15 s a la revisión semanal, que tiene un límite de 240 min.
 
 ## Revisión semanal - `scrape-semanal.yml` + `diff_datos.py`
 
-Todos los lunes (06:17 de Montevideo, o a mano con "Run workflow") el workflow
+Todos los martes (00:43 de Montevideo, o a mano con "Run workflow") el workflow
 "Revisión semanal de IMPO" corre los scrapers (Constitución, códigos y, con `--tolerante`, las leyes de `leyes.json`) y compara el resultado con lo
-que hay en `main`, ignorando `fecha_scraping`. Si no cambió ningún artículo no
+que hay en `main`, ignorando `fecha_scraping` y `hash_contenido` (el hash sale del
+texto) y comparando los textos con los espacios normalizados. Si no cambió ningún artículo no
 hace nada. Los scrapers, además, no reescriben archivos cuando lo único nuevo es
-la fecha de descarga: conservan la `fecha_scraping` anterior de cada artículo sin
-cambios y solo tocan `data/` y `reports/` cuando hay cambios reales, así el PR
+la fecha de descarga o el wrap del texto: conservan el artículo anterior tal cual
+(texto, hash y `fecha_scraping`) y solo tocan `data/` y `reports/` cuando hay cambios reales, así el PR
 muestra únicamente los artículos y normas afectados. Si cambió algo, abre un PR contra `main` con el resumen de artículos
 modificados, agregados y eliminados (con el diff del texto). No publica en
 `api`: después de mergear, publicar sigue siendo el workflow "Publicar datos en api".
+
+IMPO devuelve el mismo artículo cortado en otro lugar en cada corrida (pasó con
+la Ley 17.613, arts. 6, 16 y 47: tres PRs iguales, #76, #77 y #78). Por eso
+`hash_contenido` se calcula sobre el texto normalizado y las comparaciones
+(`write_outputs`, `diff_datos.py`, `historial.py`) también normalizan: un re-wrap
+no es un cambio. El texto que se publica no se toca, sigue siendo el de IMPO.
